@@ -1,0 +1,29 @@
+SIS_Scheduler/
+│
+├── main.py
+├── config.py
+├── requirements.txt
+├── README.md
+│
+├── core/
+│   ├── browser.py
+│   ├── login.py
+│   ├── navigation.py
+│   ├── logger.py
+│   └── waits.py
+│
+├── scheduler/
+│   ├── excel_reader.py
+│   ├── timetable.py
+│   ├── course_selector.py
+│   ├── hall_selector.py
+│   ├── staff_selector.py
+│   └── submit.py
+│
+├── models/
+│   └── lecture.py
+│
+├── data/
+│   └── Schedule.xlsx
+│
+└── logs/
