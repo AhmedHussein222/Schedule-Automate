@@ -12,3 +12,14 @@ class Lecture:
     hall_type: str
     hall: str
     teaching_method: str
+
+@dataclass
+class DeleteLecture:
+    day: str
+    start: str
+    end: str
+    course: str = ""
+    instructor: str = ""
+    faculty: str = ""
+    hall: str = ""
+    teaching_method: str = ""

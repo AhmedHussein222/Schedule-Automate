@@ -1,6 +1,6 @@
 import pandas as pd
 
-from models.lecture import Lecture
+from models.lecture import DeleteLecture, Lecture
 
 
 def load_excel(file_path: str) -> list[Lecture]:
@@ -12,6 +12,11 @@ def load_excel(file_path: str) -> list[Lecture]:
     df = pd.read_excel(file_path)
     df.columns = df.columns.str.strip()
     lectures = []
+
+    def get_val(series, key, default=""):
+        if key in series.index:
+            return series[key]
+        return default
 
     for _, row in df.iterrows():
 
@@ -28,6 +33,36 @@ def load_excel(file_path: str) -> list[Lecture]:
             teaching_method=str(row["طرق التدريس"]).strip(),
         )
 
+        lectures.append(lecture)
+
+    return lectures
+
+
+def load_delete_lectures(file_path: str) -> list[DeleteLecture]:
+    """
+    قراءة ملف Excel وتحويل كل صف إلى DeleteLecture Object
+    """
+
+    df = pd.read_excel(file_path)
+    df.columns = df.columns.str.strip()
+    lectures = []
+
+    def get_val(series, key, default=""):
+        if key in series.index:
+            return series[key]
+        return default
+
+    for _, row in df.iterrows():
+        lecture = DeleteLecture(
+            day=str(get_val(row, "اليوم", "")).strip(),
+            start=normalize_time(get_val(row, "من", "")),
+            end=normalize_time(get_val(row, "إلى", "")),
+            course=str(get_val(row, "المقرر", "")).strip(),
+            instructor=str(get_val(row, "عضو هيئة التدريس", "")).strip(),
+            faculty=str(get_val(row, "الكلية", "")).strip(),
+            hall=str(get_val(row, "القاعة", "")).strip(),
+            teaching_method=str(get_val(row, "طرق التدريس", "")).strip(),
+        )
         lectures.append(lecture)
 
     return lectures

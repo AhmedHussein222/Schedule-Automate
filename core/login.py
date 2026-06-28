@@ -21,12 +21,12 @@ def login(driver):
         EC.visibility_of_element_located(
             (By.ID, "txtUsername")
         )
-    ).send_keys(config.USERNAME)
+    ).send_keys("ahmed.hussein")
 
     driver.find_element(
         By.ID,
         "txtPassword"
-    ).send_keys(config.PASSWORD)
+    ).send_keys("Ahmed@165730")
     driver.find_element(
         By.ID,
         "btnEnter"

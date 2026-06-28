@@ -5,6 +5,7 @@ from selenium.webdriver.support.ui import Select, WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import NoSuchElementException
 from core.waits import get_wait
+from scheduler.grid_engine import generate_checkbox_ids
 
 
 
@@ -91,6 +92,7 @@ def select_with_wait(driver, select_id, text, startswith_only=False):
 # =========================
 
 def fill_course(driver, lecture):
+
 
     wait = get_wait(driver)
 
@@ -226,3 +228,39 @@ def fill_course(driver, lecture):
 
         except Exception as e:
             print("❌ Hall selection failed:", e)
+
+def delete_lecture(driver, lecture):
+    wait = get_wait(driver)
+
+    ids = generate_checkbox_ids(
+        lecture.day,
+        lecture.start,
+        lecture.end,
+    )
+
+    if not ids:
+        raise Exception("لا توجد خانات لحذفها: اليوم أو الوقت غير صحيح")
+
+    for checkbox_id in ids:
+        checkbox = wait.until(EC.element_to_be_clickable((By.ID, checkbox_id)))
+
+        driver.execute_script(
+            "arguments[0].scrollIntoView({block: 'center'}); arguments[0].click();",
+            checkbox,
+        )
+
+        wait_for_updatepanel(driver)
+
+        id_parts = checkbox_id.split("_")
+        delete_id = "_".join(id_parts[:-1] + [f"delete_{id_parts[-1]}"])
+
+        try:
+            delete_button = wait.until(EC.presence_of_element_located((By.ID, delete_id)))
+        except Exception:
+            continue
+
+        driver.execute_script("arguments[0].click();", delete_button)
+
+        alert = wait.until(EC.alert_is_present())
+        alert.accept()
+        wait_for_updatepanel(driver)
