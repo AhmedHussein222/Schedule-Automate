@@ -3,13 +3,21 @@ import sys
 import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
-
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
+from core.browser import create_driver
+from core.login import login
+from core.navigation import open_schedule_page
+
+
 
 from main_controller import run_scheduler
 
+app = None
+driver = create_driver()
+login(driver)
+open_schedule_page(driver)
 
 class SchedulerUI:
     def __init__(self, root):
@@ -71,14 +79,19 @@ class SchedulerUI:
 
         threading.Thread(
             target=run_scheduler,
-            args=(self.file_path.get(), self.mode.get()),
+            args=(self.file_path.get(), self.mode.get() , driver),
             daemon=True
         ).start()
 
         messagebox.showinfo("Running", "Process started")
 
-
+def create_app(root=None):
+    global app
+    if root is None:
+        root = tk.Tk()
+    app = SchedulerUI(root)
+    return app
 if __name__ == "__main__":
     root = tk.Tk()
-    SchedulerUI(root)
+    create_app(root)
     root.mainloop()

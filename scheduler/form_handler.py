@@ -264,3 +264,13 @@ def delete_lecture(driver, lecture):
         alert = wait.until(EC.alert_is_present())
         alert.accept()
         wait_for_updatepanel(driver)
+
+def update_lecture(driver, lecture):
+    # 1️⃣ Delete the existing lecture
+    delete_lecture(driver, lecture)
+
+    # 2️⃣ Fill the form with new details
+    fill_course(driver, lecture)
+
+    # 3️⃣ Submit the updated lecture
+    submit_lecture(driver)
