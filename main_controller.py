@@ -19,10 +19,11 @@ def should_continue(user_input):
         return False
     return normalized in positive_answers
 
-def run_scheduler(excel_path, mode, progress_callback=None):
-    driver = create_driver()
-    login(driver)
-    open_schedule_page(driver)
+def run_scheduler(excel_path, mode, driver, progress_callback=None):
+    if driver is None:
+        driver = create_driver()
+        login(driver)
+        open_schedule_page(driver)
 
     if mode == "delete":
         lectures = load_delete_lectures(excel_path)
