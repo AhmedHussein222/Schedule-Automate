@@ -242,28 +242,39 @@ def delete_lecture(driver, lecture):
         raise Exception("لا توجد خانات لحذفها: اليوم أو الوقت غير صحيح")
 
     for checkbox_id in ids:
-        checkbox = wait.until(EC.element_to_be_clickable((By.ID, checkbox_id)))
+        # checkbox = wait.until(EC.element_to_be_clickable((By.ID, checkbox_id)))
 
-        driver.execute_script(
-            "arguments[0].scrollIntoView({block: 'center'}); arguments[0].click();",
-            checkbox,
-        )
+        # driver.execute_script(
+        #     "arguments[0].scrollIntoView({block: 'center'}); arguments[0].click();",
+        #     checkbox,
+        # )
 
         wait_for_updatepanel(driver)
 
-        id_parts = checkbox_id.split("_")
-        delete_id = "_".join(id_parts[:-1] + [f"delete_{id_parts[-1]}"])
+        id_parts = checkbox_id.split("_") 
+        
+
+        # ctl00_cntphmaster_grdScheduleCourses_ctl09_Wedensday
+        # ctl00_cntphmaster_grdScheduleCourses_ctl09_delete_Wednesday
+        if id_parts[-1] == "Wedensday":
+            delete_id = "_".join(id_parts[:-1] + [f"delete_Wednesday"])
+        else:
+            delete_id = "_".join(id_parts[:-1] + [f"delete_{id_parts[-1]}"])
 
         try:
-            delete_button = wait.until(EC.presence_of_element_located((By.ID, delete_id)))
+            delete_buttons = driver.find_elements(By.ID, delete_id)
+            if not delete_buttons:
+                continue
+            driver.execute_script("arguments[0].click();", delete_buttons[0])
         except Exception:
             continue
 
-        driver.execute_script("arguments[0].click();", delete_button)
-
-        alert = wait.until(EC.alert_is_present())
-        alert.accept()
-        wait_for_updatepanel(driver)
+        try:
+            alert = wait.until(EC.alert_is_present())
+            alert.accept()
+            wait_for_updatepanel(driver)
+        except Exception:
+            continue
 
 def update_lecture(driver, lecture):
     # 1️⃣ Delete the existing lecture

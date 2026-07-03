@@ -21,7 +21,7 @@ def should_continue(user_input):
         return False
     return normalized in positive_answers
 
-def run_scheduler(excel_path, mode, driver, progress_callback=None):
+def run_scheduler(excel_path, mode, driver, progress_callback=None, approval_callback=None, completion_callback=None):
     # if driver is None:
     #     driver = create_driver()
     #     login(driver)
@@ -30,7 +30,7 @@ def run_scheduler(excel_path, mode, driver, progress_callback=None):
     if mode == "delete":
         lectures = load_delete_lectures(excel_path)
     else:
-        lectures = load_excel(excel_path) 
+        lectures = load_excel(excel_path)
 
     for index, lecture in enumerate(lectures, start=1):
         if progress_callback:
@@ -39,17 +39,24 @@ def run_scheduler(excel_path, mode, driver, progress_callback=None):
         if mode == "register":
 
             try:
-                    print(f"Lecture {index}/{len(lectures)}")
-                    select_lecture_time(driver, lecture)
-                    driver.find_element(by.By.ID, "ctl00_cntphmaster_btnRefresh").click()
-                    fill_course(driver, lecture)
-                    print("course filled")
-                    input("Press Enter to submit schedule")
-                    driver.find_element(by.By.ID, "ctl00_cntphmaster_SubmitSchedule").click()
-                    input("Press Enter to next lecture")
+                print(f"Lecture {index}/{len(lectures)}")
+                select_lecture_time(driver, lecture)
+                driver.find_element(by.By.ID, "ctl00_cntphmaster_btnRefresh").click()
+                fill_course(driver, lecture)
+                print("course filled")
+                if approval_callback:
+                    approval_callback(lecture)
+                driver.find_element(by.By.ID, "ctl00_cntphmaster_SubmitSchedule").click()
+                if progress_callback:
+                    progress_callback(f"تم حفظ المحاضرة {index}/{len(lectures)}", needs_approval=False)
+                driver.wait.until(
+                    lambda d: d.execute_script(
+                        "return !Sys.WebForms.PageRequestManager.getInstance().get_isInAsyncPostBack();"
+                    )
+                )
             except Exception as e:
-                    print(f"❌ Lecture {index} failed:", e)
-                    continue
+                print(f"❌ Lecture {index} failed:", e)
+                continue
 
 
         elif mode == "delete":
@@ -59,6 +66,8 @@ def run_scheduler(excel_path, mode, driver, progress_callback=None):
             update_lecture(driver, lecture)
 
     if progress_callback:
-        progress_callback("انتهت جميع المحاضرات")
+        progress_callback("انتهت جميع المحاضرات", needs_approval=False)
+    if completion_callback:
+        completion_callback()
 
     # driver.quit()
