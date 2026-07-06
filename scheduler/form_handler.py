@@ -6,6 +6,8 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import NoSuchElementException
 from core.waits import get_wait
 from scheduler.grid_engine import generate_checkbox_ids
+from scheduler.grid_handler import select_lecture_time
+from selenium.webdriver.common import by
 
 
 
@@ -28,7 +30,6 @@ def submit_lecture(driver):
     )
 # =========================
 # Utils
-# =========================
 
 def wait_for_updatepanel(driver, timeout=10):
     """
@@ -40,7 +41,11 @@ def wait_for_updatepanel(driver, timeout=10):
         )
     )
 
+# =========================
 
+
+# =========================
+# Main Form Handler
 def select_with_wait(driver, select_id, text, startswith_only=False):
 
     wait = get_wait(driver)
@@ -87,9 +92,6 @@ def select_with_wait(driver, select_id, text, startswith_only=False):
                 return
 
     raise Exception(f"❌ '{text}' not found in select '{select_id}'")
-# =========================
-# Main Form Handler
-# =========================
 
 def fill_course(driver, lecture):
 
@@ -228,7 +230,23 @@ def fill_course(driver, lecture):
 
         except Exception as e:
             print("❌ Hall selection failed:", e)
+# =========================
 
+def register(driver, lecture, progress_callback=None, approval_callback=None):
+    select_lecture_time(driver, lecture)
+    driver.find_element(by.By.ID, "ctl00_cntphmaster_btnRefresh").click()
+    fill_course(driver, lecture)
+    if approval_callback:
+        approval_callback(lecture)
+    driver.find_element(by.By.ID, "ctl00_cntphmaster_SubmitSchedule").click()
+    if progress_callback:
+        progress_callback(f"تم حفظ المحاضرة: {getattr(lecture, 'course', lecture)}", needs_approval=False)
+    get_wait(driver).until(
+        lambda d: d.execute_script(
+            "return !Sys.WebForms.PageRequestManager.getInstance().get_isInAsyncPostBack();"
+        )
+    )
+    
 def delete_lecture(driver, lecture):
     wait = get_wait(driver)
 
@@ -242,18 +260,10 @@ def delete_lecture(driver, lecture):
         raise Exception("لا توجد خانات لحذفها: اليوم أو الوقت غير صحيح")
 
     for checkbox_id in ids:
-        # checkbox = wait.until(EC.element_to_be_clickable((By.ID, checkbox_id)))
-
-        # driver.execute_script(
-        #     "arguments[0].scrollIntoView({block: 'center'}); arguments[0].click();",
-        #     checkbox,
-        # )
-
         wait_for_updatepanel(driver)
 
         id_parts = checkbox_id.split("_") 
-        
-
+    
         # ctl00_cntphmaster_grdScheduleCourses_ctl09_Wedensday
         # ctl00_cntphmaster_grdScheduleCourses_ctl09_delete_Wednesday
         if id_parts[-1] == "Wedensday":
@@ -276,12 +286,11 @@ def delete_lecture(driver, lecture):
         except Exception:
             continue
 
-def update_lecture(driver, lecture):
+def update_lecture(driver, lecture, progress_callback=None, approval_callback=None):
     # 1️⃣ Delete the existing lecture
     delete_lecture(driver, lecture)
 
     # 2️⃣ Fill the form with new details
-    fill_course(driver, lecture)
+    register(driver, lecture, progress_callback, approval_callback)
 
-    # 3️⃣ Submit the updated lecture
-    submit_lecture(driver)
+  

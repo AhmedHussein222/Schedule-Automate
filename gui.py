@@ -56,6 +56,8 @@ class SchedulerApp:
         style.map("Accent.TButton", background=[("active", "#1d4ed8"), ("pressed", "#1e40af")])
         style.configure("Danger.TButton", background="#ef4444", foreground="#ffffff", font=("Segoe UI", 10, "bold"))
         style.map("Danger.TButton", background=[("active", "#dc2626"), ("pressed", "#b91c1c")])
+        style.configure("Warning.TButton", background="#f97316", foreground="#ffffff", font=("Segoe UI", 10, "bold"))
+        style.map("Warning.TButton", background=[("active", "#ea580c"), ("pressed", "#c2410c")])
 
     def _build_ui(self):
         header = ttk.Frame(self.root, padding=(24, 20, 24, 10))
@@ -84,8 +86,11 @@ class SchedulerApp:
         controls.pack(fill="x")
         self.btn_start = ttk.Button(controls, text="ابدأ", command=self.start_processing, style="Accent.TButton")
         self.btn_start.grid(row=0, column=0, padx=(0, 8))
+        self.btn_stop = ttk.Button(controls, text="إيقاف", command=self.stop_processing, style="Warning.TButton")
+        self.btn_stop.grid(row=0, column=1, padx=8)
+        self.btn_stop.config(state="disabled")
         self.btn_end = ttk.Button(controls, text="إنهاء", command=self.end_application, style="Danger.TButton")
-        self.btn_end.grid(row=0, column=1, padx=8)
+        self.btn_end.grid(row=0, column=2, padx=8)
 
         log_card = ttk.Frame(content, padding=18, style="Card.TFrame")
         log_card.pack(fill="both", expand=True, pady=(16, 0))
@@ -134,7 +139,9 @@ class SchedulerApp:
             return
 
         self.running = True
+        self.stop_flag.clear()
         self.btn_start.configure(state="disabled")
+        self.btn_stop.configure(state="normal")
         self.btn_end.configure(state="normal")
         self.set_status("جارٍ التنفيذ")
         self.log(f"بدء تنفيذ الجدول من: {selected_file}", "info")
@@ -142,11 +149,22 @@ class SchedulerApp:
         self.thread = threading.Thread(target=self._run_scheduler_worker, args=(selected_file,), daemon=True)
         self.thread.start()
 
+    def stop_processing(self):
+        """Stop the current running process"""
+        if not self.running:
+            return
+        
+        self.log("جاري إيقاف العملية...", "warn")
+        self.set_status("جاري الإيقاف...")
+        self.stop_flag.set()
+        self.btn_stop.configure(state="disabled")
+
     def _run_scheduler_worker(self, selected_file):
         try:
             run_scheduler(
                 selected_file,
                 "register",
+                stop_event=self.stop_flag,
                 progress_callback=lambda message: self.root.after(0, self.log, message, "info"),
             )
             self.root.after(0, self._handle_run_finished, True, None)
@@ -156,6 +174,7 @@ class SchedulerApp:
     def _handle_run_finished(self, success, error_message):
         self.running = False
         self.btn_start.configure(state="normal")
+        self.btn_stop.configure(state="disabled")
         self.btn_end.configure(state="normal")
 
         if success:
@@ -167,12 +186,17 @@ class SchedulerApp:
             else:
                 self.log("تم إنهاء النافذة من المستخدم", "warn")
         else:
-            self.set_status("فشلت العملية")
-            self.log(f"فشلت العملية: {error_message}", "error")
-            if messagebox.askyesno("إعادة المحاولة", "هل تريد المحاولة مرة أخرى؟"):
-                self.start_processing()
+            stopped = self.stop_flag.is_set()
+            if stopped:
+                self.set_status("تم إيقاف العملية")
+                self.log("تم إيقاف العملية من المستخدم", "warn")
             else:
-                self.log("تم إنهاء النافذة من المستخدم", "warn")
+                self.set_status("فشلت العملية")
+                self.log(f"فشلت العملية: {error_message}", "error")
+                if messagebox.askyesno("إعادة المحاولة", "هل تريد المحاولة مرة أخرى؟"):
+                    self.start_processing()
+                else:
+                    self.log("تم إنهاء النافذة من المستخدم", "warn")
 
     def end_application(self):
         self.log("تم إنهاء البرنامج", "warn")

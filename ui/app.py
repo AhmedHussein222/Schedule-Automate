@@ -25,9 +25,14 @@ class SchedulerUI:
         self.file_path = tk.StringVar()
         self.mode = tk.StringVar(value="register")
         self.driver = None
+        self.stop_flag = threading.Event()
+        self.processing = False
 
         self._setup_style()
         self._build_ui()
+        self.driver = create_driver()
+        login(self.driver)
+        open_schedule_page(self.driver)
 
     def _setup_style(self):
         style = ttk.Style(self.root)
@@ -39,9 +44,10 @@ class SchedulerUI:
         style.configure("Title.TLabel", background="#f4f7fb", foreground="#111827", font=("Segoe UI", 18, "bold"))
         style.configure("Accent.TButton", background="#2563eb", foreground="#ffffff", font=("Segoe UI", 10, "bold"))
         style.map("Accent.TButton", background=[("active", "#1d4ed8"), ("pressed", "#1e40af")])
+        style.configure("Warning.TButton", background="#f97316", foreground="#ffffff", font=("Segoe UI", 10, "bold"))
+        style.map("Warning.TButton", background=[("active", "#ea580c"), ("pressed", "#c2410c")])
 
     def _build_ui(self):
-        self.processing = False
         self.step_event = threading.Event()
 
         main = ttk.Frame(self.root, padding=24, style="Card.TFrame")
@@ -78,7 +84,10 @@ class SchedulerUI:
         button_frame = ttk.Frame(main)
         button_frame.pack(fill="x", pady=(20, 0))
         self.start_button = ttk.Button(button_frame, text="بدء التشغيل", command=self.start, style="Accent.TButton")
-        self.start_button.pack(side="left")
+        self.start_button.pack(side="left", padx=(0, 8))
+        self.stop_button = ttk.Button(button_frame, text="إيقاف", command=self.stop_processing, style="Warning.TButton")
+        self.stop_button.pack(side="left", padx=8)
+        self.stop_button.config(state="disabled")
         self.confirm_button = ttk.Button(button_frame, text="موافق على الحفظ", command=self.confirm_save, style="Accent.TButton")
         self.confirm_button.pack(side="right")
         self.confirm_button.config(state="disabled")
@@ -128,6 +137,7 @@ class SchedulerUI:
                 excel_path,
                 mode,
                 self.driver,
+                stop_event=self.stop_flag,
                 progress_callback=self.on_progress,
                 approval_callback=self.wait_for_approval,
                 completion_callback=self.on_complete,
@@ -157,6 +167,15 @@ class SchedulerUI:
         self.status_label.config(text=f"راجع البيانات ثم اضغط 'موافق على الحفظ' لمحاضرة: {lecture_name}")
         self.confirm_button.config(state="normal")
 
+    def stop_processing(self):
+        """Stop the current running process"""
+        if not self.processing:
+            return
+        
+        self.set_status("جاري إيقاف العملية...")
+        self.stop_flag.set()
+        self.stop_button.config(state="disabled")
+
     def confirm_save(self):
         if not hasattr(self, "processing") or not self.processing:
             return
@@ -167,8 +186,13 @@ class SchedulerUI:
     def end_run(self):
         self.processing = False
         self.set_controls_state("normal")
+        self.stop_button.config(state="disabled")
         self.confirm_button.config(state="disabled")
-        self.set_status("انتهت جميع المحاضرات.")
+        stopped = self.stop_flag.is_set()
+        if stopped:
+            self.set_status("تم إيقاف العملية من قبل المستخدم")
+        else:
+            self.set_status("انتهت جميع المحاضرات.")
 
     def on_complete(self):
         self.root.after(0, self.end_run)
