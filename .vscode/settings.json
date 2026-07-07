@@ -11,5 +11,6 @@
     "**/.plugin_symlinks": true,
     "**/**.spec.ts": true
   },
-  "hide-files.files": []
+  "hide-files.files": [],
+  "python-envs.defaultEnvManager": "ms-python.python:system"
 }
